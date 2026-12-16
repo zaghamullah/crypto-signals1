@@ -1,0 +1,15 @@
+{
+  "top_n": 100,
+  "pre_score": 25,
+  "good_score": 40,
+  "great_score": 60,
+  "min_confirm_layers": 3,
+  "max_open": 6,
+  "max_same_side": 4,
+  "max_sl_pct": 4.0,
+  "rr": 2.0,
+  "max_alerts": 15,
+  "quiet_hours_utc": [],
+  "daily_summary_hour_utc": 17,
+  "site_url": "https://zaghamullah.github.io/crypto-signals1/"
+}
