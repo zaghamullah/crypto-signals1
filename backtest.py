@@ -98,7 +98,7 @@ def main():
               f"Rows under 30 trades are not reliable."]
     msg = "\n".join(lines)
     print(msg)
-    S.send_telegram(msg)
+    S.send_telegram(msg, status=True)
     path = os.getenv("GITHUB_STEP_SUMMARY")
     if path:
         with open(path, "a") as f:
