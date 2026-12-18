@@ -125,7 +125,7 @@ def load_secrets():
 
 
 TOKEN, CHAT_ID = load_secrets()
-STATUS_CHAT_ID = os.getenv("TELEGRAM_STATUS_CHAT_ID") or None     # separate group for status (every run)
+STATUS_TOKEN = os.getenv("TELEGRAM_STATUS_TOKEN") or None   # separate bot for reports/status
 
 
 # ======================= network =======================
@@ -175,13 +175,14 @@ def get_top_symbols(n=TOP_N):
     return [s for _, s in out[:n]]
 
 
-def send_telegram(text, chat=None):
-    chat = chat or CHAT_ID
-    if not TOKEN or not chat:
+def send_telegram(text, status=False):
+    token = (STATUS_TOKEN or TOKEN) if status else TOKEN
+    chat = CHAT_ID
+    if not token or not chat:
         print("[Telegram not configured]\n" + text)
         return
     try:
-        http_json(f"https://api.telegram.org/bot{TOKEN}/sendMessage",
+        http_json(f"https://api.telegram.org/bot{token}/sendMessage",
                   {"chat_id": chat, "text": text, "parse_mode": "HTML",
                    "disable_web_page_preview": True})
     except Exception as e:
@@ -1097,10 +1098,10 @@ def main():
     st["sent_hour"] = st.get("sent_hour", 0) + len(blocks)
     st["closed_hour"] = st.get("closed_hour", 0) + closed_now
     force = os.getenv("SEND_STATUS", "").lower() == "true"       # manual run with the status box ticked
-    due = bool(STATUS_CHAT_ID) or (STATUS_EVERY_MIN and time.time() - st.get("last_status", 0) >= STATUS_EVERY_MIN * 60)
+    due = bool(STATUS_TOKEN) or (STATUS_EVERY_MIN and time.time() - st.get("last_status", 0) >= STATUS_EVERY_MIN * 60)
     if force or due:
         send_telegram(status_message(st, len(symbols), len(cands), len(blocks),
-                                     near[1] if near else None, err_syms, skipped_vol, mode, blocked, quiet), STATUS_CHAT_ID)
+                                     near[1] if near else None, err_syms, skipped_vol, mode, blocked, quiet), status=True)
         if not force:                                             # a forced status doesn't reset the hourly timer
             st["last_status"] = time.time()
             st["runs"] = st["sent_hour"] = st["closed_hour"] = 0
@@ -1114,7 +1115,7 @@ def main():
                    "stats": st["stats"], "history": st.get("history", [])[-40:]}, f, separators=(",", ":"))
     today = time.strftime("%Y-%m-%d", time.gmtime())
     if SUMMARY_HOUR is not None and time.gmtime().tm_hour == SUMMARY_HOUR and st.get("daily") != today:
-        send_telegram(daily_summary(st))
+        send_telegram(daily_summary(st), status=True)
         st["daily"] = today
     write_dashboard(st, coins, rated, macro, mode, blocked,
                     {"coins": len(symbols), "setups": len(cands), "errors": err_syms[:5], "quiet": quiet})
